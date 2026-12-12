@@ -94,6 +94,9 @@ parse_args() {
 }
 
 # ---------- helpers ----------
+# The hardware, not the current process: under Rosetta `uname -m` says x86_64.
+is_apple_silicon() { [[ $(sysctl -n hw.optional.arm64 2>/dev/null) == 1 ]]; }
+
 run_logged() { "$@" >>"$LOG" 2>&1; }
 
 sha_ok() { [[ -f $1 ]] && [[ $(shasum -a 256 "$1" | cut -d' ' -f1) == $2 ]]; }
@@ -129,13 +132,14 @@ brew_need() {
 preflight() {
     step "Checking this Mac"
     [[ $(uname -s) == Darwin ]] || die "This installer is for macOS."
-    local arch=$(uname -m)
-    if [[ $arch == arm64 ]]; then
+    if is_apple_silicon; then
         /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null ||
             die "Rosetta 2 is required. Install it with:\n    softwareupdate --install-rosetta --agree-to-license\n  then run this installer again."
         ok "Apple Silicon, Rosetta 2 present"
     else
-        ok "Intel Mac (no Rosetta needed)"
+        local os=$(sw_vers -productVersion)
+        [[ ${os%%.*} -ge 11 || $os == 10.15* ]] || die "Wine 11 needs macOS 10.15 (Catalina) or newer; this Mac has $os."
+        ok "Intel Mac, macOS $os (no Rosetta needed)"
     fi
     xcode-select -p >/dev/null 2>&1 ||
         die "Xcode Command Line Tools are required. Install them with:\n    xcode-select --install\n  then run this installer again."
@@ -178,7 +182,7 @@ install_wine() {
     mv "$tmp/Wine Devel.app" "$WINE_APP"
     rmdir "$tmp"
     xattr -dr com.apple.quarantine "$WINE_APP" 2>/dev/null || true
-    if [[ $(uname -m) == arm64 ]]; then
+    if is_apple_silicon; then
         python3 -I "$REF_DIR/macos/wine-patch/patch_wow64cpu.py" \
             "$WINE_APP/Contents/Resources/wine/lib/wine/x86_64-windows/wow64cpu.dll" >>"$LOG" 2>&1 ||
             die "patching wow64cpu.dll failed"

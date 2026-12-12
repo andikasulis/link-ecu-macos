@@ -1,0 +1,66 @@
+name: install
+
+# Runs the real installer on Intel and Apple Silicon Macs, then starts PCLink
+# through the launcher (no ECU attached) and checks it stays up.
+on:
+  push:
+    branches: [main]
+    paths: [install.sh, scripts/**, cp210x-bridge/**, .github/**]
+  pull_request:
+    paths: [install.sh, scripts/**, cp210x-bridge/**, .github/**]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel # Intel, macOS 15
+            args: --with-g5
+          - runner: macos-26-intel # Intel, macOS 26
+            args: ""
+          - runner: macos-26 # Apple Silicon (Rosetta + wow64cpu patch)
+            args: ""
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Machine
+        run: |
+          uname -m; sw_vers; sysctl -n machdep.cpu.brand_string
+          sysctl -n hw.optional.arm64 2>/dev/null || echo "hw.optional.arm64: n/a (Intel)"
+
+      - name: Rosetta 2 (Apple Silicon only)
+        if: runner.arch == 'ARM64'
+        run: /usr/bin/arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
+
+      - name: install.sh ${{ matrix.args }}
+        run: ./install.sh ${{ matrix.args }}
+
+      - name: install.sh again (should skip everything)
+        run: ./install.sh ${{ matrix.args }}
+
+      - name: Start PCLink G4+
+        run: .github/ci-smoke.sh g4plus
+
+      - name: Start PCLink G4
+        run: .github/ci-smoke.sh g4
+
+      - name: Logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.runner }}
+          path: |
+            smoke-out/
+            ~/Library/Caches/link-ecu-macos/install.log
+          if-no-files-found: ignore

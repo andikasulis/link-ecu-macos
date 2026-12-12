@@ -6,3 +6,4 @@ cp210x-bridge/compile_flags.txt
 *.gcno
 .DS_Store
 vendor/
+smoke-out/
