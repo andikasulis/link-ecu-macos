@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/andikasulis/link-ecu-macos/main/ins
 
 The installer checks your Mac, downloads everything from the official sources, verifies each download against a pinned SHA-256, and sets it all up. That's Wine, PCLink G4+ and G4, the VC6 runtime and the USB bridge. It finishes with double-click launchers in `~/Applications`. It takes about 10 minutes, mostly downloading. It is safe to run again: steps that are already done are skipped.
 
-- **Before you start:** Homebrew ([brew.sh](https://brew.sh)) and the Command Line Tools (`xcode-select --install`). On Apple Silicon you also need Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`). The installer checks these and tells you what is missing.
+- **Before you start:** Homebrew (step-by-step for Apple Silicon and Intel: **[Installing Homebrew](docs/homebrew.md)**) and the Command Line Tools (`xcode-select --install`). On Apple Silicon you also need Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`). The installer checks these and tells you what is missing.
 - **G5 / G4X ECU too?** Add `--with-g5`, i.e. `curl -fsSL …/install.sh | zsh -s -- --with-g5`. It also installs `libftdi` from Homebrew. On an Intel Mac with macOS 15, Homebrew has to compile some of its dependencies, which can add an hour.
 - **Then:** turn the ignition on, plug in the USB cable and open **PCLink G4+** (see [Opening PCLink](#opening-pclink)). In PCLink choose **COM9**, then **Connect to ECU**.
 
@@ -82,7 +82,7 @@ The G4/G4+ USB chip runs on USB power alone, so it shows up even with the igniti
 - A Mac with Apple Silicon or **Intel**:
   - **Apple Silicon:** needs Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`) and the `wow64cpu.dll` patch from step 1. This setup was tested on an M1 with macOS 26.
   - **Intel:** Wine runs natively, so neither Rosetta nor the patch is needed, and the installer skips the patch. Everything else is the same, and `cp210x-bridge` builds natively for x86_64. GitHub Actions tests the installer on every change, on Intel Macs with macOS 15 and 26 and on Apple Silicon: install, re-run, then start PCLink G4+ and G4 and check that COM9 is there. Testing with a real ECU has only been done on Apple Silicon so far, so please open an issue with your results from an Intel Mac.
-- [Homebrew](https://brew.sh) and Command Line Tools (`xcode-select --install`)
+- [Homebrew](https://brew.sh) ([how to install it](docs/homebrew.md); on Intel it needs macOS 11 or newer) and Command Line Tools (`xcode-select --install`)
 - The reference repo, which provides the Wine patch and the OpenGL fix:
 
 ```bash

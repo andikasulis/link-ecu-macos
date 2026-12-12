@@ -39,6 +39,7 @@ SETUP_TIMEOUT=900      # seconds a PCLink setup may run in total
 SETUP_GRACE=120        # seconds it may keep running once PCLink.exe is in place
 # Windows driver installers bundled with PCLink, e.g. "C:\Link G4\Link USB Drivers\Link USB Driver Install_x64.exe"
 DRIVER_WIZARD='(Driver Install|CP210x|DPInst|CDM)[^/]*\.exe'
+HOMEBREW_GUIDE='https://github.com/andikasulis/link-ecu-macos/blob/main/docs/homebrew.md'
 
 # ---------- settings ----------
 here=${0:A:h}
@@ -142,13 +143,13 @@ preflight() {
         ok "Apple Silicon, Rosetta 2 present"
     else
         local os=$(sw_vers -productVersion)
-        [[ ${os%%.*} -ge 11 || $os == 10.15* ]] || die "Wine 11 needs macOS 10.15 (Catalina) or newer; this Mac has $os."
+        (( ${os%%.*} >= 11 )) || die "Homebrew needs macOS 11 (Big Sur) or newer on an Intel Mac; this Mac has $os."
         ok "Intel Mac, macOS $os (no Rosetta needed)"
     fi
     xcode-select -p >/dev/null 2>&1 ||
         die "Xcode Command Line Tools are required. Install them with:\n    xcode-select --install\n  then run this installer again."
     ok "Command Line Tools"
-    find_brew || die "Homebrew is required. Install it from https://brew.sh, then run this installer again."
+    find_brew || die "Homebrew is required. Install it (steps for Apple Silicon and Intel):\n    $HOMEBREW_GUIDE\n  then run this installer again."
     ok "Homebrew ($(brew --prefix))"
     local free_gb=$(( $(df -k "$HOME" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
     (( free_gb >= MIN_FREE_GB )) || die "Need at least ${MIN_FREE_GB} GB free in your home folder (have ${free_gb} GB)."
