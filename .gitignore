@@ -5,3 +5,4 @@ cp210x-bridge/compile_flags.txt
 *.gcda
 *.gcno
 .DS_Store
+vendor/

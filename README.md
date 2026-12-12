@@ -9,12 +9,32 @@ Run Link Engine Management's **PCLink** tuning software on an Apple Silicon MacB
 | **G4 / G4+** | Silicon Labs CP210x, `12B8:EC60` | PCLink G4+ 5.6.8 (or G4 4.10.2) | **`cp210x-bridge`** (this repo) | ✅ Connected: full calibration read, live data streaming (M1, macOS 26) |
 | G5 / G4X | FTDI FT232H, `0403:7069` | PCLink 7.x | `ftdi-bridge` from [link-ecu-linux-tuning](https://github.com/hardparking/link-ecu-linux-tuning) | PCLink runs; ECU connection not confirmed on macOS |
 
+![PCLink G4+ running on a MacBook (Apple M1) and connected to a Link G4+ Monsoon ECU over USB](docs/pclink-g4plus-macos.jpg)
+<sub>PCLink G4+ on an M1 MacBook, connected to a G4+ Monsoon over USB through cp210x-bridge. The ECU serial number is blanked out.</sub>
+
+## Quick install
+
+Paste this into **Terminal**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/andikasulis/link-ecu-macos/main/install.sh | zsh
+```
+
+The installer checks your Mac, downloads everything from the official sources, verifies each download against a pinned SHA-256, and sets it all up. That's Wine, PCLink G4+ and G4, the VC6 runtime and the USB bridge. It finishes with double-click launchers in `~/Applications`. It takes about 10 minutes, mostly downloading. It is safe to run again: steps that are already done are skipped.
+
+- **Before you start:** Homebrew ([brew.sh](https://brew.sh)) and the Command Line Tools (`xcode-select --install`). On Apple Silicon you also need Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`). The installer checks these and tells you what is missing.
+- **G5 / G4X ECU too?** Add `--with-g5`, i.e. `curl -fsSL …/install.sh | zsh -s -- --with-g5`. This needs about 1.4 GB of extra build tools.
+- **Then:** turn the ignition on, plug in the USB cable and double-click **`~/Applications/PCLink G4+.command`**. In PCLink choose **COM9**, then **Connect to ECU**.
+
+The rest of this README explains what the installer does, step by step, so you can also do it by hand.
+
 > **Not affiliated with Link Engine Management.** This repo contains no Link or Microsoft software: you download those from the official sites. Tuning an engine can destroy it. Save a copy of your map before writing anything to the ECU, and only write maps once you have seen the link stay stable.
 
 ## Contents
 
+- [Quick install](#quick-install)
 - [Which ECU do I have?](#which-ecu-do-i-have)
-- [Requirements](#requirements)
+- [Requirements](#requirements) (Intel Macs too)
 - [Step 1: Patched Wine 11.18](#step-1-patched-wine-1118)
 - [Step 2: A Wine prefix for PCLink](#step-2-a-wine-prefix-for-pclink)
 - [G4 / G4+ ECUs (CP210x)](#g4--g4-ecus-cp210x)
@@ -41,7 +61,9 @@ The G4/G4+ USB chip runs on USB power alone, so it shows up even with the igniti
 
 ## Requirements
 
-- Apple Silicon Mac with Rosetta 2: `softwareupdate --install-rosetta --agree-to-license`
+- A Mac with Apple Silicon or **Intel**:
+  - **Apple Silicon:** needs Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`) and the `wow64cpu.dll` patch from step 1. This setup was tested on an M1 with macOS 26.
+  - **Intel:** Wine runs natively, so neither Rosetta nor the patch is needed, and the installer skips the patch. Everything else is the same, and `cp210x-bridge` builds natively for x86_64. This hasn't been tested on an Intel Mac yet, so please open an issue with your results.
 - [Homebrew](https://brew.sh) and Command Line Tools (`xcode-select --install`)
 - The reference repo, which provides the Wine patch and the OpenGL fix:
 

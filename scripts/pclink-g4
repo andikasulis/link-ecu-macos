@@ -16,7 +16,12 @@ repo=${0:A:h:h}
 : ${WINEPREFIX:=$HOME/.wine-pclink}
 : ${PCLINK_DESKTOP:=1400x860}
 : ${COM_PORT:=COM9}
-: ${GL_LEGACY_FIX:=$HOME/Developer/link-ecu-linux-tuning/macos/gl-legacy-fix/gl_legacy_fix.dylib}
+if [[ -z ${GL_LEGACY_FIX:-} ]]; then # install.sh's copy first, then a manual clone
+    for GL_LEGACY_FIX in "$repo/vendor/link-ecu-linux-tuning/macos/gl-legacy-fix/gl_legacy_fix.dylib" \
+                         "$HOME/Developer/link-ecu-linux-tuning/macos/gl-legacy-fix/gl_legacy_fix.dylib"; do
+        [[ -f $GL_LEGACY_FIX ]] && break
+    done
+fi
 : ${BRIDGE_LOG:=$HOME/Library/Logs/cp210x-bridge.log}
 export WINEPREFIX
 

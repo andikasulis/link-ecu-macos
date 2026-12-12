@@ -9,12 +9,32 @@ Panduan ini menjalankan software tuning **PCLink** dari Link Engine Management d
 | **G4 / G4+** | Silicon Labs CP210x, `12B8:EC60` | PCLink G4+ 5.6.8 (atau G4 4.10.2) | **`cp210x-bridge`** (repo ini) | ✅ Tersambung: kalibrasi terbaca penuh, data live mengalir (M1, macOS 26) |
 | G5 / G4X | FTDI FT232H, `0403:7069` | PCLink 7.x | `ftdi-bridge` dari [link-ecu-linux-tuning](https://github.com/hardparking/link-ecu-linux-tuning) | PCLink jalan; koneksi ke ECU belum dikonfirmasi di macOS |
 
+![PCLink G4+ berjalan di MacBook (Apple M1), tersambung ke ECU Link G4+ Monsoon lewat USB](docs/pclink-g4plus-macos.jpg)
+<sub>PCLink G4+ di MacBook M1, tersambung ke G4+ Monsoon lewat USB memakai cp210x-bridge. Nomor serial ECU disensor.</sub>
+
+## Instal cepat
+
+Tempel perintah ini di **Terminal**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/andikasulis/link-ecu-macos/main/install.sh | zsh
+```
+
+Installer memeriksa Mac Anda, lalu mengunduh semuanya dari sumber resmi. Setiap file dicek dengan SHA-256 yang sudah ditetapkan. Setelah itu installer memasang Wine, PCLink G4+ dan G4, runtime VC6, dan bridge USB. Terakhir, installer membuat launcher yang tinggal diklik dua kali di `~/Applications`. Prosesnya sekitar 10 menit, sebagian besar untuk mengunduh. Installer aman dijalankan ulang, karena langkah yang sudah selesai akan dilewati.
+
+- **Sebelum mulai:** pasang Homebrew ([brew.sh](https://brew.sh)) dan Command Line Tools (`xcode-select --install`). Di Apple Silicon, pasang juga Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`). Installer akan memeriksa semuanya dan memberi tahu kalau ada yang kurang.
+- **Punya ECU G5 / G4X juga?** Tambahkan `--with-g5`: `curl -fsSL …/install.sh | zsh -s -- --with-g5`. Opsi ini butuh tambahan build tools sekitar 1,4 GB.
+- **Setelah selesai:** nyalakan kunci kontak, colokkan USB, lalu klik dua kali **`~/Applications/PCLink G4+.command`**. Di PCLink pilih **COM9**, lalu **Connect to ECU**.
+
+Bagian selanjutnya menjelaskan apa yang dikerjakan installer langkah demi langkah, jadi semuanya juga bisa dilakukan secara manual.
+
 > **Repo ini tidak terafiliasi dengan Link Engine Management.** Di sini tidak ada software Link maupun Microsoft; semuanya diunduh dari situs resmi masing-masing. Tuning bisa merusak mesin. Simpan dulu salinan map sebelum menulis apa pun ke ECU, dan baru tulis map setelah koneksinya terbukti stabil.
 
 ## Isi
 
+- [Instal cepat](#instal-cepat)
 - [ECU saya jenis apa?](#ecu-saya-jenis-apa)
-- [Yang dibutuhkan](#yang-dibutuhkan)
+- [Yang dibutuhkan](#yang-dibutuhkan) (termasuk Mac Intel)
 - [Langkah 1: Wine 11.18 yang di-patch](#langkah-1-wine-1118-yang-di-patch)
 - [Langkah 2: Prefix Wine untuk PCLink](#langkah-2-prefix-wine-untuk-pclink)
 - [ECU G4 / G4+ (CP210x)](#ecu-g4--g4-cp210x)
@@ -41,7 +61,9 @@ Chip USB di ECU G4/G4+ sudah hidup hanya dengan daya USB, jadi ECU tetap terdete
 
 ## Yang dibutuhkan
 
-- Mac Apple Silicon dengan Rosetta 2: `softwareupdate --install-rosetta --agree-to-license`
+- Mac Apple Silicon atau **Intel**:
+  - **Apple Silicon:** butuh Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`) dan patch `wow64cpu.dll` di langkah 1. Setup ini sudah diuji di M1 dengan macOS 26.
+  - **Intel:** Wine berjalan langsung tanpa Rosetta, jadi patch tidak diperlukan dan installer melewatinya. Selebihnya sama, dan `cp210x-bridge` di-build langsung untuk x86_64. Belum diuji di Mac Intel, jadi kalau Anda mencobanya, mohon laporkan hasilnya lewat issue.
 - [Homebrew](https://brew.sh) dan Command Line Tools (`xcode-select --install`)
 - Repo referensi (patch Wine dan perbaikan OpenGL), plus repo ini:
 
