@@ -81,7 +81,7 @@ Chip USB di ECU G4/G4+ sudah hidup hanya dengan daya USB, jadi ECU tetap terdete
 
 - Mac Apple Silicon atau **Intel**:
   - **Apple Silicon:** butuh Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`) dan patch `wow64cpu.dll` di langkah 1. Setup ini sudah diuji di M1 dengan macOS 26.
-  - **Intel:** Wine berjalan langsung tanpa Rosetta, jadi patch tidak diperlukan dan installer melewatinya. Selebihnya sama, dan `cp210x-bridge` di-build langsung untuk x86_64. Belum diuji di Mac Intel, jadi kalau Anda mencobanya, mohon laporkan hasilnya lewat issue.
+  - **Intel:** Wine berjalan langsung tanpa Rosetta, jadi patch tidak diperlukan dan installer melewatinya. Selebihnya sama, dan `cp210x-bridge` di-build langsung untuk x86_64. GitHub Actions menguji installer di setiap perubahan, di Mac Intel (macOS 15 dan 26) dan Apple Silicon: instal, jalankan ulang, lalu buka PCLink G4+ dan G4 dan cek bahwa COM9 ada. Tes dengan ECU sungguhan baru dilakukan di Apple Silicon, jadi kalau Anda mencobanya di Mac Intel, mohon laporkan hasilnya lewat issue.
 - [Homebrew](https://brew.sh) dan Command Line Tools (`xcode-select --install`)
 - Repo referensi (patch Wine dan perbaikan OpenGL), plus repo ini:
 

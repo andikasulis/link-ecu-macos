@@ -81,7 +81,7 @@ The G4/G4+ USB chip runs on USB power alone, so it shows up even with the igniti
 
 - A Mac with Apple Silicon or **Intel**:
   - **Apple Silicon:** needs Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`) and the `wow64cpu.dll` patch from step 1. This setup was tested on an M1 with macOS 26.
-  - **Intel:** Wine runs natively, so neither Rosetta nor the patch is needed, and the installer skips the patch. Everything else is the same, and `cp210x-bridge` builds natively for x86_64. This hasn't been tested on an Intel Mac yet, so please open an issue with your results.
+  - **Intel:** Wine runs natively, so neither Rosetta nor the patch is needed, and the installer skips the patch. Everything else is the same, and `cp210x-bridge` builds natively for x86_64. GitHub Actions tests the installer on every change, on Intel Macs with macOS 15 and 26 and on Apple Silicon: install, re-run, then start PCLink G4+ and G4 and check that COM9 is there. Testing with a real ECU has only been done on Apple Silicon so far, so please open an issue with your results from an Intel Mac.
 - [Homebrew](https://brew.sh) and Command Line Tools (`xcode-select --install`)
 - The reference repo, which provides the Wine patch and the OpenGL fix:
 
