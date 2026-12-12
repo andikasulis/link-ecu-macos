@@ -91,7 +91,7 @@ jobs:
           sha256sum out/ftd2xx.dll
       - name: Compare with g5/ftd2xx.dll
         run: |
-          if [ -f g5/ftd2xx.dll ]; then cmp g5/ftd2xx.dll out/ftd2xx.dll && echo "identical"
+          if [ -f g5/ftd2xx.dll ]; then cmp g5/ftd2xx.dll out/ftd2xx.dll && echo "identical" || { echo "::error::g5/ftd2xx.dll differs from a fresh build"; exit 1; }
           else echo "g5/ftd2xx.dll not committed yet"; fi
       - uses: actions/upload-artifact@v4
         with:
