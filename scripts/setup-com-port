@@ -1,0 +1,34 @@
+#!/bin/zsh
+# One-time: register the bridge's serial port as a Wine COM port (default COM9)
+# and create double-clickable launchers in ~/Applications.
+#
+# Environment: WINE, WINEPREFIX, COM_PORT (same defaults as pclink-g4).
+repo=${0:A:h:h}
+: ${WINE:="$HOME/Applications/Wine PCLink.app/Contents/Resources/wine/bin/wine"}
+: ${WINEPREFIX:=$HOME/.wine-pclink}
+: ${COM_PORT:=COM9}
+export WINEPREFIX
+
+[[ -x $WINE ]] || { print -u2 "Wine not found at $WINE"; exit 1; }
+
+# Wine maps COMx to whatever path HKLM\Software\Wine\Ports names; the bridge
+# keeps this symlink pointing at its current pty.
+WINEDEBUG=-all "$WINE" reg add 'HKLM\Software\Wine\Ports' \
+    /v "$COM_PORT" /t REG_SZ /d "$WINEPREFIX/cp210x-tty" /f || exit 1
+print "$COM_PORT -> $WINEPREFIX/cp210x-tty"
+
+mkdir -p "$HOME/Applications"
+# The launchers remember this setup's Wine, prefix and port. ${(q)...} quotes
+# each value so unusual characters in paths can't break the generated file.
+launcher=$repo/scripts/pclink-g4
+for variant name in g4plus 'PCLink G4+' g4 'PCLink G4'; do
+    cmd="$HOME/Applications/$name.command"
+    {
+        print -r -- '#!/bin/zsh'
+        print -r -- "# Launch $name (Link G4/G4+ ECU over cp210x-bridge)"
+        print -r -- "export WINE=${(q)WINE} WINEPREFIX=${(q)WINEPREFIX} COM_PORT=${(q)COM_PORT}"
+        print -r -- "nohup ${(q)launcher} $variant >/dev/null 2>&1 &"
+    } >"$cmd"
+    chmod +x "$cmd"
+    print "created $cmd"
+done

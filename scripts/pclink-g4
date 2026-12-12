@@ -1,0 +1,58 @@
+#!/bin/zsh
+# Launch PCLink G4+ (default) or PCLink G4 under the patched Wine, with
+# cp210x-bridge providing the ECU's USB link as a COM port.
+#
+#   pclink-g4 [g4plus|g4]
+#
+# Environment (all optional):
+#   WINE            patched Wine binary
+#   WINEPREFIX      prefix PCLink is installed in             (~/.wine-pclink)
+#   PCLINK_DESKTOP  Wine virtual desktop size                  (1400x860)
+#   COM_PORT        COM port name registered for the bridge    (COM9)
+#   GL_LEGACY_FIX   gl_legacy_fix.dylib from link-ecu-linux-tuning (optional)
+#   BRIDGE_LOG      bridge log file                            (~/Library/Logs/cp210x-bridge.log)
+repo=${0:A:h:h}
+: ${WINE:="$HOME/Applications/Wine PCLink.app/Contents/Resources/wine/bin/wine"}
+: ${WINEPREFIX:=$HOME/.wine-pclink}
+: ${PCLINK_DESKTOP:=1400x860}
+: ${COM_PORT:=COM9}
+: ${GL_LEGACY_FIX:=$HOME/Developer/link-ecu-linux-tuning/macos/gl-legacy-fix/gl_legacy_fix.dylib}
+: ${BRIDGE_LOG:=$HOME/Library/Logs/cp210x-bridge.log}
+export WINEPREFIX
+
+case ${1:-g4plus} in
+    g4plus) exe='C:\Link G4\PCLink G4+\PCLink.exe' ;;
+    g4)     exe='C:\Link G4\PCLink G4\PCLink.exe' ;;
+    *)      print -u2 "usage: ${0:t} [g4plus|g4]"; exit 2 ;;
+esac
+
+die() { print -u2 "pclink-g4: $*"; exit 1; }
+[[ -x $WINE ]] || die "Wine not found at $WINE (see README, step 1)"
+unix_exe=$WINEPREFIX/drive_c/${${exe#C:\\}//\\//}
+[[ -f $unix_exe ]] || die "PCLink not installed: $unix_exe (see README, step G4-2)"
+
+bridge=$repo/cp210x-bridge/cp210x-bridge
+tty_link=$WINEPREFIX/cp210x-tty
+[[ -x $bridge ]] || die "bridge not built: run 'make -C $repo/cp210x-bridge'"
+if ! pgrep -q -x cp210x-bridge; then
+    # the bridge replaces a stale link left by one that didn't exit cleanly
+    "$bridge" -l "$tty_link" >>"$BRIDGE_LOG" 2>&1 &
+    for _ in {1..30}; do [[ -e $tty_link ]] && break; sleep 0.1; done
+fi
+# -e follows the link: it must lead to a live pty, not just exist
+[[ -e $tty_link ]] || die "bridge running but $tty_link is missing or dead; see $BRIDGE_LOG"
+
+[[ -f $GL_LEGACY_FIX ]] && export DYLD_INSERT_LIBRARIES=$GL_LEGACY_FIX
+"$WINE" explorer /desktop=PCLink,$PCLINK_DESKTOP "$exe" &
+app=$!
+# HKLM\HARDWARE\DEVICEMAP is rebuilt every Wine session: once Wine has listed
+# its ports there, add the "Silabser" name PCLink G4+ looks for (the Silicon
+# Labs driver's port name).
+serialcomm='HKLM\HARDWARE\DEVICEMAP\SERIALCOMM'
+for _ in {1..30}; do
+    WINEDEBUG=-all "$WINE" reg query "$serialcomm" >/dev/null 2>&1 && break
+    sleep 0.5
+done
+WINEDEBUG=-all "$WINE" reg add "$serialcomm" \
+    /v '\Device\Silabser0' /t REG_SZ /d "$COM_PORT" /f >/dev/null 2>&1
+wait $app

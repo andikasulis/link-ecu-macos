@@ -1,0 +1,7 @@
+cp210x-bridge/cp210x-bridge
+cp210x-bridge/tests/run-tests
+cp210x-bridge/compile_flags.txt
+*.dSYM/
+*.gcda
+*.gcno
+.DS_Store
