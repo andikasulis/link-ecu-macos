@@ -23,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/andikasulis/link-ecu-macos/main/ins
 Installer memeriksa Mac Anda, lalu mengunduh semuanya dari sumber resmi. Setiap file dicek dengan SHA-256 yang sudah ditetapkan. Setelah itu installer memasang Wine, PCLink G4+ dan G4, runtime VC6, dan bridge USB. Terakhir, installer membuat launcher yang tinggal diklik dua kali di `~/Applications`. Prosesnya sekitar 10 menit, sebagian besar untuk mengunduh. Installer aman dijalankan ulang, karena langkah yang sudah selesai akan dilewati.
 
 - **Sebelum mulai:** pasang Homebrew ([brew.sh](https://brew.sh)) dan Command Line Tools (`xcode-select --install`). Di Apple Silicon, pasang juga Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`). Installer akan memeriksa semuanya dan memberi tahu kalau ada yang kurang.
-- **Punya ECU G5 / G4X juga?** Tambahkan `--with-g5`: `curl -fsSL …/install.sh | zsh -s -- --with-g5`. Opsi ini juga memasang `libftdi` dari Homebrew.
+- **Punya ECU G5 / G4X juga?** Tambahkan `--with-g5`: `curl -fsSL …/install.sh | zsh -s -- --with-g5`. Opsi ini juga memasang `libftdi` dari Homebrew. Di Mac Intel dengan macOS 15, Homebrew harus meng-compile sebagian dependensinya, jadi bisa butuh tambahan sekitar satu jam.
 - **Setelah selesai:** nyalakan kunci kontak, colokkan USB, lalu buka **PCLink G4+** (lihat [Membuka PCLink](#membuka-pclink)). Di PCLink pilih **COM9**, lalu **Connect to ECU**.
 
 Bagian selanjutnya menjelaskan apa yang dikerjakan installer langkah demi langkah, jadi semuanya juga bisa dilakukan secara manual.

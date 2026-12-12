@@ -23,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/andikasulis/link-ecu-macos/main/ins
 The installer checks your Mac, downloads everything from the official sources, verifies each download against a pinned SHA-256, and sets it all up. That's Wine, PCLink G4+ and G4, the VC6 runtime and the USB bridge. It finishes with double-click launchers in `~/Applications`. It takes about 10 minutes, mostly downloading. It is safe to run again: steps that are already done are skipped.
 
 - **Before you start:** Homebrew ([brew.sh](https://brew.sh)) and the Command Line Tools (`xcode-select --install`). On Apple Silicon you also need Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`). The installer checks these and tells you what is missing.
-- **G5 / G4X ECU too?** Add `--with-g5`, i.e. `curl -fsSL …/install.sh | zsh -s -- --with-g5`. It also installs `libftdi` from Homebrew.
+- **G5 / G4X ECU too?** Add `--with-g5`, i.e. `curl -fsSL …/install.sh | zsh -s -- --with-g5`. It also installs `libftdi` from Homebrew. On an Intel Mac with macOS 15, Homebrew has to compile some of its dependencies, which can add an hour.
 - **Then:** turn the ignition on, plug in the USB cable and open **PCLink G4+** (see [Opening PCLink](#opening-pclink)). In PCLink choose **COM9**, then **Connect to ECU**.
 
 The rest of this README explains what the installer does, step by step, so you can also do it by hand.

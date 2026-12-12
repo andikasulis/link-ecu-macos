@@ -37,7 +37,8 @@ VC6_SHA=c2eb91d9c4448d50e46a32fecbcc3b418706d002beab9b5f4981de552098cee7
 MIN_FREE_GB=3
 SETUP_TIMEOUT=900      # seconds a PCLink setup may run in total
 SETUP_GRACE=120        # seconds it may keep running once PCLink.exe is in place
-DRIVER_WIZARD='(CP210x|DPInst)[^/]*\.exe' # Windows driver installers bundled with PCLink
+# Windows driver installers bundled with PCLink, e.g. "C:\Link G4\Link USB Drivers\Link USB Driver Install_x64.exe"
+DRIVER_WIZARD='(Driver Install|CP210x|DPInst|CDM)[^/]*\.exe'
 
 # ---------- settings ----------
 here=${0:A:h}
