@@ -76,7 +76,7 @@ usage() {
     cat <<'EOF'
 Usage: install.sh [--with-g5] [--no-g4]
   (default)   PCLink G4+ and G4 with cp210x-bridge, for Link G4/G4+ ECUs
-  --with-g5   also PCLink G5 7.8.2 and ftdi-bridge, for G5/G4X ECUs (~1.4 GB extra build tools)
+  --with-g5   also PCLink G5 7.8.2 and ftdi-bridge, for G5/G4X ECUs (adds libftdi)
   --no-g4     skip the G4/G4+ part (use with --with-g5)
 EOF
 }
@@ -238,6 +238,8 @@ wait_for_setup() {
         if [[ -f $exe ]] && (( since < 0 )); then since=$t; fi
         if (( t >= 90 && ! hinted )); then
             info "still running; if a Windows dialog is open, close it (OK/Cancel)"
+            { print "Windows programs running ${t}s into the setup:"
+              ps -axo pid=,command= | grep -i '\.exe' | grep -v grep; } >>"$LOG" 2>&1
             hinted=1
         fi
         if (( (since >= 0 && t - since >= SETUP_GRACE) || t >= SETUP_TIMEOUT )); then
@@ -284,13 +286,17 @@ setup_launchers() {
 
 install_g5() {
     step "Installing PCLink G5 and ftdi-bridge (G5/G4X ECUs)"
-    brew_need mingw-w64 libftdi
+    brew_need libftdi libusb pkg-config
     install_pclink "PCLink G5 7.8.2" "$G5_URL" "$G5_SHA" 'C:\Link G5\PCLink G5\PCLink.exe'
-    run_logged make -C "$REF_DIR/macos/ftdi-bridge" || die "building ftdi-bridge failed"
-    local dir=$WINEPREFIX/drive_c/Link\ G5/PCLink\ G5
-    if ! cmp -s "$REF_DIR/macos/ftdi-bridge/ftd2xx.dll" "$dir/ftd2xx.dll"; then
+    # Only the native helper is built here. The Windows-side ftd2xx.dll comes
+    # prebuilt from g5/ (CI checks it matches the pinned source), so no
+    # mingw-w64 toolchain is needed.
+    run_logged make -C "$REF_DIR/macos/ftdi-bridge" ftdi-bridge || die "building ftdi-bridge failed"
+    local dll=$LINK_ECU_HOME/g5/ftd2xx.dll dir=$WINEPREFIX/drive_c/Link\ G5/PCLink\ G5
+    [[ -f $dll ]] || die "missing $dll"
+    if ! cmp -s "$dll" "$dir/ftd2xx.dll"; then
         [[ -f $dir/ftd2xx.dll.orig ]] || mv "$dir/ftd2xx.dll" "$dir/ftd2xx.dll.orig"
-        cp "$REF_DIR/macos/ftdi-bridge/ftd2xx.dll" "$dir/ftd2xx.dll"
+        cp "$dll" "$dir/ftd2xx.dll"
     fi
     ok "ftd2xx.dll replaced by the bridge DLL (original kept as ftd2xx.dll.orig)"
     source "$LINK_ECU_HOME/scripts/make-app.zsh"

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Build PCLink's ftd2xx.dll shim (G5/G4X ECUs) reproducibly.
+# Usage: build-ftd2xx SRC_DIR OUT_DLL   (SRC_DIR = link-ecu-linux-tuning/macos/ftdi-bridge)
+# Needs i686-w64-mingw32-gcc. Used by CI; install.sh uses the committed g5/ftd2xx.dll.
+set -eu
+src=$1
+mkdir -p "$(dirname "$2")"
+out=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+cd "$src"
+i686-w64-mingw32-gcc -O2 -Wall -shared -o "$out" ftd2xx.c ftd2xx.def \
+    -lws2_32 -static-libgcc -Wl,--enable-stdcall-fixup \
+    -Wl,--no-insert-timestamp -ffile-prefix-map="$PWD"=.

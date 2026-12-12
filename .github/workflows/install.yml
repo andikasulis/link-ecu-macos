@@ -72,3 +72,28 @@ jobs:
           name: smoke-${{ matrix.runner }}
           path: smoke-out/
           if-no-files-found: ignore
+
+  # ftd2xx.dll (the G5/G4X shim PCLink loads) is a 32-bit Windows DLL, the same
+  # for every Mac. It is built here from the pinned link-ecu-linux-tuning
+  # source and kept in g5/, so install.sh needs no mingw-w64. This job checks
+  # that the committed DLL is exactly what the source builds to.
+  ftd2xx:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ftd2xx.dll from the pinned source
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-i686 >/dev/null
+          ref=$(sed -n 's/^REF_COMMIT=//p' install.sh)
+          git clone -q https://github.com/hardparking/link-ecu-linux-tuning.git ref
+          git -C ref -c advice.detachedHead=false checkout -q "$ref"
+          scripts/build-ftd2xx ref/macos/ftdi-bridge out/ftd2xx.dll
+          sha256sum out/ftd2xx.dll
+      - name: Compare with g5/ftd2xx.dll
+        run: |
+          if [ -f g5/ftd2xx.dll ]; then cmp g5/ftd2xx.dll out/ftd2xx.dll && echo "identical"
+          else echo "g5/ftd2xx.dll not committed yet"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ftd2xx-dll
+          path: out/ftd2xx.dll
