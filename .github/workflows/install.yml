@@ -43,7 +43,13 @@ jobs:
         if: runner.arch == 'ARM64'
         run: /usr/bin/arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
 
+      - name: Screenshot every minute (to see any stuck dialog)
+        run: |
+          mkdir -p smoke-out/shots
+          nohup zsh -c 'while true; do screencapture -x smoke-out/shots/$(date +%H%M%S).png; sleep 60; done' >/dev/null 2>&1 &
+
       - name: install.sh ${{ matrix.args }}
+        timeout-minutes: 35
         run: ./install.sh ${{ matrix.args }}
 
       - name: install.sh again (should skip everything)
@@ -55,12 +61,14 @@ jobs:
       - name: Start PCLink G4
         run: .github/ci-smoke.sh g4
 
+      - name: Collect install log
+        if: always()
+        run: cp ~/Library/Caches/link-ecu-macos/install.log smoke-out/ 2>/dev/null || true
+
       - name: Logs and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: smoke-${{ matrix.runner }}
-          path: |
-            smoke-out/
-            ~/Library/Caches/link-ecu-macos/install.log
+          path: smoke-out/
           if-no-files-found: ignore

@@ -35,6 +35,8 @@ VC6_URL=https://download.microsoft.com/download/vc60pro/Update/2/W9XNT4/EN-US/VC
 VC6_SHA=c2eb91d9c4448d50e46a32fecbcc3b418706d002beab9b5f4981de552098cee7
 
 MIN_FREE_GB=3
+SETUP_TIMEOUT=900      # seconds a PCLink setup may run in total
+SETUP_GRACE=120        # seconds it may keep running once PCLink.exe is in place
 
 # ---------- settings ----------
 here=${0:A:h}
@@ -214,9 +216,32 @@ install_pclink() {
     setup=$(fetch "$url" "$sha") || exit 1
     info "installing $label (silent) ..."
     # The bundled Windows USB driver installer fails under Wine; that's expected.
-    run_logged "$WINE" "$setup" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART || true
+    "$WINE" "$setup" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART >>"$LOG" 2>&1 &
+    wait_for_setup $! "$unix_exe"
     [[ -f $unix_exe ]] || die "$label did not install (see log)"
     ok "$label installed"
+}
+
+# A setup can hang on a dialog under Wine (e.g. its USB driver installer).
+# Stop it once PCLink.exe has been in place for SETUP_GRACE s, or after
+# SETUP_TIMEOUT s in total.
+wait_for_setup() {
+    local pid=$1 exe=$2 t=0 since=-1 hinted=0
+    while kill -0 $pid 2>/dev/null; do
+        sleep 5; t=$((t + 5))
+        if [[ -f $exe ]] && (( since < 0 )); then since=$t; fi
+        if (( t >= 90 && ! hinted )); then
+            info "still running; if a Windows dialog is open, close it (OK/Cancel)"
+            hinted=1
+        fi
+        if (( (since >= 0 && t - since >= SETUP_GRACE) || t >= SETUP_TIMEOUT )); then
+            warn "setup still running after ${t}s; stopping it"
+            print "setup stopped after ${t}s (exe present: $([[ -f $exe ]] && print yes || print no))" >>"$LOG"
+            "$WINE_BIN/wineserver" -k >>"$LOG" 2>&1 || true
+            break
+        fi
+    done
+    wait $pid 2>/dev/null || true
 }
 
 install_g4() {
