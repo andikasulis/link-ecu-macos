@@ -28,12 +28,17 @@ jobs:
             # Homebrew has no Intel macOS 15 bottles for libftdi's
             # dependencies (icu4c, cmake, boost): it builds them from source.
             minutes: 120
+            job_minutes: 135
           - runner: macos-26-intel # Intel, macOS 26
             args: ""
+            minutes: 35
+            job_minutes: 50
           - runner: macos-26 # Apple Silicon (Rosetta + wow64cpu patch)
             args: ""
+            minutes: 35
+            job_minutes: 50
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ (matrix.minutes || 35) + 15 }}
+    timeout-minutes: ${{ matrix.job_minutes }}
     steps:
       - uses: actions/checkout@v4
 
@@ -52,7 +57,7 @@ jobs:
           nohup zsh -c 'while true; do screencapture -x smoke-out/shots/$(date +%H%M%S).png; sleep 60; done' >/dev/null 2>&1 &
 
       - name: install.sh ${{ matrix.args }}
-        timeout-minutes: ${{ matrix.minutes || 35 }}
+        timeout-minutes: ${{ matrix.minutes }}
         run: ./install.sh ${{ matrix.args }}
 
       - name: install.sh again (should skip everything)
