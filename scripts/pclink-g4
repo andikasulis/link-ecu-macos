@@ -43,12 +43,21 @@ if ! pgrep -q -x cp210x-bridge; then
     # the bridge replaces a stale link left by one that didn't exit cleanly
     "$bridge" -l "$tty_link" >>"$BRIDGE_LOG" 2>&1 &
     for _ in {1..30}; do [[ -e $tty_link ]] && break; sleep 0.1; done
+    # Wine lists COM ports when its session starts. A session that started
+    # before the bridge (e.g. right after setup) has no COM9: let it end first.
+    "${WINE:h}/wineserver" -w &
+    waiter=$!
+    for _ in {1..30}; do kill -0 $waiter 2>/dev/null || break; sleep 0.5; done
+    kill $waiter 2>/dev/null
 fi
 # -e follows the link: it must lead to a live pty, not just exist
 [[ -e $tty_link ]] || die "bridge running but $tty_link is missing or dead; see $BRIDGE_LOG"
 
-[[ -f $GL_LEGACY_FIX ]] && export DYLD_INSERT_LIBRARIES=$GL_LEGACY_FIX
-"$WINE" explorer /desktop=PCLink,$PCLINK_DESKTOP "$exe" &
+# Only Wine gets the (x86_64) OpenGL fix: inserted into the native arm64 tools
+# this script runs (sleep, pgrep), dyld would kill them.
+gl_env=()
+[[ -f $GL_LEGACY_FIX ]] && gl_env=(DYLD_INSERT_LIBRARIES=$GL_LEGACY_FIX)
+env $gl_env "$WINE" explorer /desktop=PCLink,$PCLINK_DESKTOP "$exe" &
 app=$!
 # HKLM\HARDWARE\DEVICEMAP is rebuilt every Wine session: once Wine has listed
 # its ports there, add the "Silabser" name PCLink G4+ looks for (the Silicon

@@ -24,15 +24,33 @@ Installer memeriksa Mac Anda, lalu mengunduh semuanya dari sumber resmi. Setiap 
 
 - **Sebelum mulai:** pasang Homebrew ([brew.sh](https://brew.sh)) dan Command Line Tools (`xcode-select --install`). Di Apple Silicon, pasang juga Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`). Installer akan memeriksa semuanya dan memberi tahu kalau ada yang kurang.
 - **Punya ECU G5 / G4X juga?** Tambahkan `--with-g5`: `curl -fsSL …/install.sh | zsh -s -- --with-g5`. Opsi ini butuh tambahan build tools sekitar 1,4 GB.
-- **Setelah selesai:** nyalakan kunci kontak, colokkan USB, lalu klik dua kali **`~/Applications/PCLink G4+.command`**. Di PCLink pilih **COM9**, lalu **Connect to ECU**.
+- **Setelah selesai:** nyalakan kunci kontak, colokkan USB, lalu buka **PCLink G4+** (lihat [Membuka PCLink](#membuka-pclink)). Di PCLink pilih **COM9**, lalu **Connect to ECU**.
 
 Bagian selanjutnya menjelaskan apa yang dikerjakan installer langkah demi langkah, jadi semuanya juga bisa dilakukan secara manual.
 
 > **Repo ini tidak terafiliasi dengan Link Engine Management.** Di sini tidak ada software Link maupun Microsoft; semuanya diunduh dari situs resmi masing-masing. Tuning bisa merusak mesin. Simpan dulu salinan map sebelum menulis apa pun ke ECU, dan baru tulis map setelah koneksinya terbukti stabil.
 
+## Membuka PCLink
+
+Installer memasang **PCLink G4+** dan **PCLink G4** sebagai aplikasi di `~/Applications`. Kalau pakai `--with-g5`, ada juga **PCLink G5**. Cara membukanya:
+
+- **Spotlight:** tekan **⌘ Space**, ketik `PCLink`, lalu Enter.
+- **Launchpad:** klik ikon PCLink.
+- **Finder:** tekan **⌘⇧H** untuk membuka folder Home, masuk ke **Applications**, lalu klik dua kali **PCLink G4+**. Seret ikonnya ke Dock supaya lain kali cukup satu klik.
+- **Terminal:** `open ~/Applications/"PCLink G4+.app"`
+
+Urutan setiap kali memakai:
+1. Nyalakan kunci kontak.
+2. Colokkan USB.
+3. Buka **PCLink G4+**.
+4. Pilih **COM9**, lalu **Connect to ECU**.
+
+Kalau PCLink G4+ menolak ECU karena versi firmware, pakai **PCLink G4**. Aplikasi ini hanya menyalakan bridge USB dan PCLink, lalu langsung menutup diri, jadi tidak tinggal di Dock. PCLink terbuka di jendela Wine-nya sendiri.
+
 ## Isi
 
 - [Instal cepat](#instal-cepat)
+- [Membuka PCLink](#membuka-pclink)
 - [ECU saya jenis apa?](#ecu-saya-jenis-apa)
 - [Yang dibutuhkan](#yang-dibutuhkan) (termasuk Mac Intel)
 - [Langkah 1: Wine 11.18 yang di-patch](#langkah-1-wine-1118-yang-di-patch)
@@ -140,7 +158,7 @@ make -C ~/Developer/link-ecu-macos/cp210x-bridge
 make -C ~/Developer/link-ecu-macos/cp210x-bridge test    # opsional: unit test
 ```
 
-**G4-5. Daftarkan COM9 dan buat launcher** `~/Applications/PCLink G4+.command` dan `PCLink G4.command`:
+**G4-5. Daftarkan COM9 dan buat aplikasi** `~/Applications/PCLink G4+.app` dan `PCLink G4.app`:
 
 ```bash
 ~/Developer/link-ecu-macos/scripts/setup-com-port
@@ -149,9 +167,9 @@ make -C ~/Developer/link-ecu-macos/cp210x-bridge test    # opsional: unit test
 **G4-6. Connect:**
 
 1. Nyalakan kunci kontak (ECU dapat 12 V), lalu colokkan kabel USB.
-2. Klik dua kali **`~/Applications/PCLink G4+.command`**. Launcher ini menyalakan bridge, lalu membuka PCLink di jendela virtual desktop Wine.
+2. Buka **PCLink G4+** (lewat Spotlight, Launchpad, atau `~/Applications`). Aplikasi ini menyalakan bridge, lalu membuka PCLink di jendela virtual desktop Wine.
 3. Di PCLink, pilih **COM9**, lalu **Connect to ECU**.
-4. Kalau PCLink menolak karena versi firmware, tutup PCLink, lalu pakai `PCLink G4.command`.
+4. Kalau PCLink menolak karena versi firmware, tutup PCLink, lalu pakai **PCLink G4**.
 
 Ukuran jendela bisa diubah lewat `PCLINK_DESKTOP` (default `1400x860`; misalnya `1900x1040` untuk monitor 1080p). Semua pengaturan lainnya ada di [scripts/pclink-g4](scripts/pclink-g4).
 
@@ -196,7 +214,7 @@ pkill -x cp210x-bridge
 | Installer atau PCLink mati dalam beberapa detik, log berisi `Exception frame is not in stack limits` | Wine belum di-patch, atau sudah ter-update | Pakai `Wine PCLink.app` dan ulangi langkah 1 |
 | `patch_wow64cpu.py` berhenti dengan `AssertionError` | Build Wine salah | Pakai Gcenx wine-devel 11.18 |
 | PCLink G4/G4+ langsung tertutup, `MFC42.DLL … not found` | Runtime VC6 belum terpasang | Langkah G4-3 |
-| PCLink jalan tetapi jendelanya tidak terlihat | Jendela terbuka di luar layar | Buka lewat launcher `.command` (memakai virtual desktop) |
+| PCLink jalan tetapi jendelanya tidak terlihat | Jendela terbuka di luar layar | Buka lewat aplikasi **PCLink G4+** (memakai virtual desktop) |
 | `Error initializing OpenGL! invalid enumerant` | Perbaikan OpenGL belum di-build | Langkah 2, `make … gl-legacy-fix` |
 | Gauge tanpa judul dan angka | Font tidak ada | Pengganti font di langkah 2 |
 | PCLink G5 tidak menemukan ECU, `ioreg` menampilkan `12B8:EC60` | ECU-nya G4/G4+ | Pakai PCLink G4+ |
@@ -209,7 +227,7 @@ pkill -x cp210x-bridge
 ```bash
 pkill -x cp210x-bridge; pkill -f ftdi-bridge
 WINEPREFIX=~/.wine-pclink ~/Applications/"Wine PCLink.app"/Contents/Resources/wine/bin/wineserver -k
-rm -rf ~/.wine-pclink ~/Applications/"Wine PCLink.app" ~/Applications/PCLink*.command
+rm -rf ~/.wine-pclink ~/Applications/"Wine PCLink.app" ~/Applications/PCLink*.app ~/Applications/PCLink*.command
 rm -rf ~/Developer/link-ecu-macos ~/Developer/link-ecu-linux-tuning ~/Downloads/link-legacy
 ```
 

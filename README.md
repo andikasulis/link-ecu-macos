@@ -24,15 +24,33 @@ The installer checks your Mac, downloads everything from the official sources, v
 
 - **Before you start:** Homebrew ([brew.sh](https://brew.sh)) and the Command Line Tools (`xcode-select --install`). On Apple Silicon you also need Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`). The installer checks these and tells you what is missing.
 - **G5 / G4X ECU too?** Add `--with-g5`, i.e. `curl -fsSL …/install.sh | zsh -s -- --with-g5`. This needs about 1.4 GB of extra build tools.
-- **Then:** turn the ignition on, plug in the USB cable and double-click **`~/Applications/PCLink G4+.command`**. In PCLink choose **COM9**, then **Connect to ECU**.
+- **Then:** turn the ignition on, plug in the USB cable and open **PCLink G4+** (see [Opening PCLink](#opening-pclink)). In PCLink choose **COM9**, then **Connect to ECU**.
 
 The rest of this README explains what the installer does, step by step, so you can also do it by hand.
 
 > **Not affiliated with Link Engine Management.** This repo contains no Link or Microsoft software: you download those from the official sites. Tuning an engine can destroy it. Save a copy of your map before writing anything to the ECU, and only write maps once you have seen the link stay stable.
 
+## Opening PCLink
+
+The installer adds **PCLink G4+**, **PCLink G4** (and **PCLink G5** with `--with-g5`) as apps in `~/Applications`. Open one in any of these ways:
+
+- **Spotlight:** press **⌘ Space**, type `PCLink`, then press Return.
+- **Launchpad:** click the PCLink icon.
+- **Finder:** press **⌘⇧H** to open your home folder, go to **Applications**, then double-click **PCLink G4+**. You can drag it to the Dock for one-click access next time.
+- **Terminal:** `open ~/Applications/"PCLink G4+.app"`
+
+Each time, in this order:
+1. Turn the ignition on.
+2. Plug in the USB cable.
+3. Open **PCLink G4+**.
+4. Choose **COM9**, then **Connect to ECU**.
+
+Use **PCLink G4** instead if PCLink G4+ refuses the ECU because of its firmware version. The app starts the USB bridge and PCLink and quits right away, so it doesn't stay in the Dock; PCLink opens in its own Wine window.
+
 ## Contents
 
 - [Quick install](#quick-install)
+- [Opening PCLink](#opening-pclink)
 - [Which ECU do I have?](#which-ecu-do-i-have)
 - [Requirements](#requirements) (Intel Macs too)
 - [Step 1: Patched Wine 11.18](#step-1-patched-wine-1118)
@@ -140,7 +158,7 @@ make -C ~/Developer/link-ecu-macos/cp210x-bridge
 make -C ~/Developer/link-ecu-macos/cp210x-bridge test    # optional: unit tests
 ```
 
-**G4-5. Register COM9 and create the launchers** `~/Applications/PCLink G4+.command` and `PCLink G4.command`:
+**G4-5. Register COM9 and create the apps** `~/Applications/PCLink G4+.app` and `PCLink G4.app`:
 
 ```bash
 ~/Developer/link-ecu-macos/scripts/setup-com-port
@@ -149,9 +167,9 @@ make -C ~/Developer/link-ecu-macos/cp210x-bridge test    # optional: unit tests
 **G4-6. Connect:**
 
 1. Turn the ignition on (12 V to the ECU) and plug in the USB cable.
-2. Double-click **`~/Applications/PCLink G4+.command`**. This starts the bridge, then opens PCLink in a Wine virtual desktop window.
+2. Open **PCLink G4+** (Spotlight, Launchpad or `~/Applications`). This starts the bridge, then opens PCLink in a Wine virtual desktop window.
 3. In PCLink, choose **COM9**, then **Connect to ECU**.
-4. If PCLink refuses the ECU because of its firmware version, close it and use `PCLink G4.command` instead.
+4. If PCLink refuses the ECU because of its firmware version, close it and use **PCLink G4** instead.
 
 You can change the window size with `PCLINK_DESKTOP` (default `1400x860`; for example `1900x1040` on a 1080p monitor). [scripts/pclink-g4](scripts/pclink-g4) lists all the settings.
 
@@ -196,7 +214,7 @@ pkill -x cp210x-bridge
 | Installer or PCLink dies within seconds; log shows `Exception frame is not in stack limits` | Unpatched or updated Wine | Use `Wine PCLink.app` and redo step 1 |
 | `patch_wow64cpu.py` raises `AssertionError` | Wrong Wine build | Use Gcenx wine-devel 11.18 |
 | PCLink G4/G4+ exits at once, `MFC42.DLL … not found` | VC6 runtime missing | Step G4-3 |
-| PCLink runs but no window is visible | Window opened off-screen | Start it through the `.command` launcher, which uses a virtual desktop |
+| PCLink runs but no window is visible | Window opened off-screen | Start it through the **PCLink G4+** app, which uses a virtual desktop |
 | `Error initializing OpenGL! invalid enumerant` | OpenGL fix not built | Step 2, `make … gl-legacy-fix` |
 | Gauges have no titles or values | Font missing | Font replacement in step 2 |
 | PCLink G5 finds no ECU, `ioreg` shows `12B8:EC60` | It's a G4/G4+ ECU | Use PCLink G4+ |
@@ -209,7 +227,7 @@ pkill -x cp210x-bridge
 ```bash
 pkill -x cp210x-bridge; pkill -f ftdi-bridge
 WINEPREFIX=~/.wine-pclink ~/Applications/"Wine PCLink.app"/Contents/Resources/wine/bin/wineserver -k
-rm -rf ~/.wine-pclink ~/Applications/"Wine PCLink.app" ~/Applications/PCLink*.command
+rm -rf ~/.wine-pclink ~/Applications/"Wine PCLink.app" ~/Applications/PCLink*.app ~/Applications/PCLink*.command
 rm -rf ~/Developer/link-ecu-macos ~/Developer/link-ecu-linux-tuning ~/Downloads/link-legacy
 ```
 

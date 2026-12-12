@@ -7,7 +7,7 @@
 # Installs (each step is skipped when already done, so re-running is safe):
 #   Wine 11.18 (Gcenx) as "Wine PCLink.app", patched for Rosetta on Apple Silicon
 #   a Wine prefix with PCLink G4+ and G4, the VC6 MFC42 runtime, font + OpenGL fixes
-#   cp210x-bridge (USB for G4/G4+ ECUs) and double-click launchers in ~/Applications
+#   cp210x-bridge (USB for G4/G4+ ECUs) and PCLink apps in ~/Applications
 #   with --with-g5: PCLink G5 7.8.2 and ftdi-bridge for G5/G4X ECUs (FTDI)
 #
 # Every download comes from its official source and is checked against a
@@ -37,6 +37,7 @@ VC6_SHA=c2eb91d9c4448d50e46a32fecbcc3b418706d002beab9b5f4981de552098cee7
 MIN_FREE_GB=3
 SETUP_TIMEOUT=900      # seconds a PCLink setup may run in total
 SETUP_GRACE=120        # seconds it may keep running once PCLink.exe is in place
+DRIVER_WIZARD='(CP210x|DPInst)[^/]*\.exe' # Windows driver installers bundled with PCLink
 
 # ---------- settings ----------
 here=${0:A:h}
@@ -215,7 +216,9 @@ install_pclink() {
     local setup
     setup=$(fetch "$url" "$sha") || exit 1
     info "installing $label (silent) ..."
-    # The bundled Windows USB driver installer fails under Wine; that's expected.
+    # The setup also runs Silicon Labs' CP210x driver wizard, which waits for
+    # "Next" and is useless under Wine (cp210x-bridge does its job): it is
+    # closed as soon as it appears (see wait_for_setup).
     "$WINE" "$setup" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART >>"$LOG" 2>&1 &
     wait_for_setup $! "$unix_exe"
     [[ -f $unix_exe ]] || die "$label did not install (see log)"
@@ -229,6 +232,9 @@ wait_for_setup() {
     local pid=$1 exe=$2 t=0 since=-1 hinted=0
     while kill -0 $pid 2>/dev/null; do
         sleep 5; t=$((t + 5))
+        if pkill -f -i "$DRIVER_WIZARD" 2>/dev/null; then
+            info "skipped the Windows USB driver wizard (not needed on a Mac)"
+        fi
         if [[ -f $exe ]] && (( since < 0 )); then since=$t; fi
         if (( t >= 90 && ! hinted )); then
             info "still running; if a Windows dialog is open, close it (OK/Cancel)"
@@ -273,7 +279,7 @@ setup_launchers() {
         GL_LEGACY_FIX=$GL_FIX PCLINK_DESKTOP=$PCLINK_DESKTOP \
         "$LINK_ECU_HOME/scripts/setup-com-port" >>"$LOG" 2>&1 || die "setup-com-port failed"
     ok "$COM_PORT -> cp210x-bridge"
-    ok "${LAUNCHER_DIR/#$HOME/~}/PCLink G4+.command and PCLink G4.command"
+    ok "${LAUNCHER_DIR/#$HOME/~}/PCLink G4+.app and PCLink G4.app"
 }
 
 install_g5() {
@@ -287,27 +293,36 @@ install_g5() {
         cp "$REF_DIR/macos/ftdi-bridge/ftd2xx.dll" "$dir/ftd2xx.dll"
     fi
     ok "ftd2xx.dll replaced by the bridge DLL (original kept as ftd2xx.dll.orig)"
-    local cmd=$LAUNCHER_DIR/PCLink\ G5.command
-    {
-        print -r -- '#!/bin/zsh'
-        print -r -- '# Launch PCLink G5 (Link G5/G4X ECU over ftdi-bridge)'
-        print -r -- "export WINE=${(q)WINE} WINEPREFIX=${(q)WINEPREFIX} PCLINK_DESKTOP=${(q)PCLINK_DESKTOP}"
-        print -r -- "export PCLINK_EXE='C:\\Link G5\\PCLink G5\\PCLink.exe'"
-        print -r -- "nohup ${(q)REF_DIR}/macos/pclink >/dev/null 2>&1 &"
-    } >"$cmd"
-    chmod +x "$cmd"
-    ok "${cmd/#$HOME/~}"
+    source "$LINK_ECU_HOME/scripts/make-app.zsh"
+    local app=$LAUNCHER_DIR/PCLink\ G5.app
+    make_app "$app" io.github.andikasulis.link-ecu-macos.g5 "$WINE_APP/Contents/Resources/winehq.icns" \
+        "export WINE=${(q)WINE} WINEPREFIX=${(q)WINEPREFIX} PCLINK_DESKTOP=${(q)PCLINK_DESKTOP}
+export PCLINK_EXE='C:\\Link G5\\PCLink G5\\PCLink.exe'
+nohup ${(q)REF_DIR}/macos/pclink >/dev/null 2>&1 &"
+    remove_old_command "$LAUNCHER_DIR/PCLink G5.command"
+    ok "${app/#$HOME/~}"
+}
+
+# Let this prefix's Wine session end, so the next PCLink start begins a fresh
+# one that picks up COM9 (Wine lists its ports only when a session starts).
+wine_idle() {
+    "$WINE_BIN/wineserver" -w &
+    local w=$! t=0
+    while kill -0 $w 2>/dev/null && (( t < 30 )); do sleep 1; t=$((t + 1)); done
+    kill $w 2>/dev/null || true
+    return 0
 }
 
 summary() {
     print -P "\n%B%F{green}Done.%f%b"
     if (( want_g4 )); then
-        print "  Link G4/G4+ ECU: ignition on, plug in USB, then open"
-        print "    ${LAUNCHER_DIR/#$HOME/~}/PCLink G4+.command   (PCLink G4.command for old G4 firmware)"
+        print "  Link G4/G4+ ECU: ignition on, plug in USB, then open PCLink G4+"
+        print "    (Spotlight: ⌘Space, type PCLink; or Launchpad; or ${LAUNCHER_DIR/#$HOME/~}/PCLink G4+.app)"
+        print "    Use PCLink G4 instead for old G4 firmware."
         print "  In PCLink choose $COM_PORT, then Connect to ECU."
     fi
     if (( want_g5 )); then
-        print "  Link G5/G4X ECU: open ${LAUNCHER_DIR/#$HOME/~}/PCLink G5.command, then Options > Connection > USB > Connect."
+        print "  Link G5/G4X ECU: open PCLink G5, then Options > Connection > USB > Connect."
     fi
     print "  Save a copy of your map before writing anything to the ECU."
     print "  Help: https://github.com/andikasulis/link-ecu-macos#troubleshooting"
@@ -328,6 +343,7 @@ main() {
         setup_launchers
     fi
     (( want_g5 )) && install_g5
+    wine_idle
     summary
 }
 

@@ -26,14 +26,12 @@ launcher=$repo/scripts/pclink-g4
 exports="export WINE=${(q)WINE} WINEPREFIX=${(q)WINEPREFIX} COM_PORT=${(q)COM_PORT}"
 [[ -n ${GL_LEGACY_FIX:-} ]] && exports+=" GL_LEGACY_FIX=${(q)GL_LEGACY_FIX}"
 [[ -n ${PCLINK_DESKTOP:-} ]] && exports+=" PCLINK_DESKTOP=${(q)PCLINK_DESKTOP}"
+source "$repo/scripts/make-app.zsh"
+icns=${WINE:h:h:h:h}/Resources/winehq.icns # .../Wine PCLink.app/Contents/Resources
 for variant name in g4plus 'PCLink G4+' g4 'PCLink G4'; do
-    cmd="$LAUNCHER_DIR/$name.command"
-    {
-        print -r -- '#!/bin/zsh'
-        print -r -- "# Launch $name (Link G4/G4+ ECU over cp210x-bridge)"
-        print -r -- "$exports"
-        print -r -- "nohup ${(q)launcher} $variant >/dev/null 2>&1 &"
-    } >"$cmd"
-    chmod +x "$cmd"
-    print "created $cmd"
+    app="$LAUNCHER_DIR/$name.app"
+    make_app "$app" "io.github.andikasulis.link-ecu-macos.$variant" "$icns" \
+        "$exports"$'\n'"nohup ${(q)launcher} $variant >/dev/null 2>&1 &"
+    remove_old_command "$LAUNCHER_DIR/$name.command"
+    print "created $app"
 done
